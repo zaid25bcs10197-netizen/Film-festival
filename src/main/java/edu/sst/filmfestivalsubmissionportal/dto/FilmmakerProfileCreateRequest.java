@@ -1,0 +1,3 @@
+package edu.sst.filmfestivalsubmissionportal.dto;
+import jakarta.validation.constraints.*; import java.util.Set;
+public record FilmmakerProfileCreateRequest(@NotBlank String name,@NotBlank @Email String email,String bio,Set<@NotBlank String> tags) {}

@@ -1,0 +1,10 @@
+package edu.sst.filmfestivalsubmissionportal.security;
+import com.fasterxml.jackson.databind.ObjectMapper; import javax.crypto.Mac; import javax.crypto.spec.SecretKeySpec; import org.springframework.beans.factory.annotation.Value; import org.springframework.stereotype.Service; import java.nio.charset.StandardCharsets; import java.time.Instant; import java.util.*;
+@Service public class JwtService {
+ private final byte[] key; private final ObjectMapper json;
+ public JwtService(@Value("${festival.jwt.secret}") String secret,ObjectMapper json){key=secret.getBytes(StandardCharsets.UTF_8);if(key.length<32)throw new IllegalArgumentException("JWT secret must be at least 32 bytes");this.json=json;}
+ public String issue(String email,String role){try{String head=enc("{\"alg\":\"HS256\",\"typ\":\"JWT\"}");String body=enc(json.writeValueAsBytes(Map.of("sub",email,"role",role,"exp",Instant.now().plusSeconds(3600).getEpochSecond())));String input=head+"."+body;return input+"."+Base64.getUrlEncoder().withoutPadding().encodeToString(sign(input));}catch(Exception e){throw new IllegalStateException(e);}}
+ public Optional<Map<String,Object>> verify(String token){try{String[] parts=token.split("\\.");if(parts.length!=3)return Optional.empty();String input=parts[0]+"."+parts[1];if(!java.security.MessageDigest.isEqual(sign(input),Base64.getUrlDecoder().decode(parts[2])))return Optional.empty();Map<String,Object> claims=json.readValue(Base64.getUrlDecoder().decode(parts[1]),Map.class);if(((Number)claims.get("exp")).longValue()<=Instant.now().getEpochSecond())return Optional.empty();return Optional.of(claims);}catch(Exception e){return Optional.empty();}}
+ private byte[] sign(String value)throws Exception{Mac mac=Mac.getInstance("HmacSHA256");mac.init(new SecretKeySpec(key,"HmacSHA256"));return mac.doFinal(value.getBytes(StandardCharsets.UTF_8));}
+ private String enc(String value){return enc(value.getBytes(StandardCharsets.UTF_8));} private String enc(byte[] value){return Base64.getUrlEncoder().withoutPadding().encodeToString(value);}
+}

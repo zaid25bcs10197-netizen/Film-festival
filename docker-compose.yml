@@ -1,0 +1,11 @@
+services:
+  film-festival-api:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      FESTIVAL_DEADLINE: "2099-12-31T23:59:59Z"
+    volumes:
+      - festival-data:/app/data
+volumes:
+  festival-data:
